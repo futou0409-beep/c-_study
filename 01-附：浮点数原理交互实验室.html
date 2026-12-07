@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IEEE 754 浮点数原理交互实验室</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-soft: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --sign: #fb7185;
+      --exp: #60a5fa;
+      --man: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+    h1 { font-size: 26px; margin: 0 0 6px; }
+    h2 { font-size: 18px; margin: 0 0 12px; color: #f8fafc; display: flex; align-items: center; gap: 8px; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      background: var(--card-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--accent); }
+    input[type="text"] {
+      background: var(--card-soft);
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 14px;
+      width: 180px;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    /* Bit Grid */
+    .bit-groups { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+    .bit-group {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .bit-group.sign { border-top: 3px solid var(--sign); }
+    .bit-group.exp  { border-top: 3px solid var(--exp); }
+    .bit-group.man  { border-top: 3px solid var(--man); flex: 1; min-width: 300px; }
+    .group-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 10px; }
+    .bits-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+    .bit-cell {
+      width: 24px;
+      height: 30px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.08s, border-color 0.15s;
+    }
+    .bit-cell:hover { transform: translateY(-2px); border-color: #fff; }
+    .bit-cell.s.on { background: rgba(251, 113, 133, 0.25); color: var(--sign); border-color: var(--sign); }
+    .bit-cell.e.on { background: rgba(96, 165, 250, 0.25); color: var(--exp); border-color: var(--exp); }
+    .bit-cell.m.on { background: rgba(52, 211, 153, 0.22); color: var(--man); border-color: var(--man); }
+    .nibble-gap { margin-right: 6px; }
+
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+    .info-box { background: var(--card-soft); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+    .info-label { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+    .mono { font-family: ui-monospace, Consolas, monospace; }
+    .highlight { color: var(--accent); font-weight: 600; }
+    .warn-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 13px;
+      color: #fde68a;
+    }
+
+    /* Steps */
+    .step-list { display: grid; gap: 10px; }
+    .step-item {
+      background: var(--card-soft);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+    .step-title { font-weight: 600; color: #f8fafc; margin-bottom: 3px; }
+
+    /* Exponent bar */
+    .exp-map { display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0 8px; font-size: 12px; font-weight: 600; }
+    .exp-seg { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 4px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--card-soft); color: #f8fafc; }
+    code { background: rgba(148, 163, 184, 0.15); padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>IEEE 754 浮点数原理交互实验室</h1>
+    <div class="subtitle">点击示例、自己输入数字，甚至<strong>直接点击下方 32 个二进制格子翻转 0/1</strong>，亲眼看懂电脑是怎么存小数的。</div>
+
+    <!-- Module 1: Interactive 32-bit Sandbox -->
+    <div class="card">
+      <h2>1. 32 位内存沙盘（<code>float</code> · 可直接点格子切换 0 / 1）</h2>
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <span style="font-size: 13px; color: var(--muted);">常用示例：</span>
+          <button class="btn" data-v="0.1">0.1（经典误差）</button>
+          <button class="btn" data-v="6.75">6.75（精确小数）</button>
+          <button class="btn" data-v="-6.25">-6.25（负数）</button>
+          <button class="btn" data-v="16777217">16777217（大数丢精度）</button>
+          <button class="btn" data-v="0">0</button>
+          <button class="btn" data-v="1e40">溢出 (inf)</button>
+          <button class="btn" data-v="NaN">NaN</button>
+        </div>
+        <div class="row">
+          <label for="decInput" style="font-size: 13px; color: var(--muted);">输入数字：</label>
+          <input id="decInput" type="text" value="0.1" />
+        </div>
+      </div>
+
+      <div class="bit-groups">
+        <div class="bit-group sign">
+          <div class="group-title"><span>符号位 S (1位)</span><span id="sVal" class="mono">0</span></div>
+          <div id="signBits" class="bits-wrap"></div>
+        </div>
+        <div class="bit-group exp">
+          <div class="group-title"><span>指数位 E (8位)</span><span id="eVal" class="mono">E=123</span></div>
+          <div id="expBits" class="bits-wrap"></div>
+        </div>
+        <div class="bit-group man">
+          <div class="group-title"><span>尾数位 M (23位 · 隐含首位 1.)</span><span id="mVal" class="mono"></span></div>
+          <div id="manBits" class="bits-wrap"></div>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-label">状态分类</div>
+          <div id="typeText" class="highlight">规格化浮点数</div>
+        </div>
+        <div class="info-box">
+          <div class="info-label">科学计数法还原</div>
+          <div id="formulaText" class="mono"></div>
+        </div>
+        <div class="info-box">
+          <div class="info-label">内存里真实存的值（float32）</div>
+          <div id="actualText" class="mono highlight"></div>
+        </div>
+        <div class="info-box">
+          <div class="info-label">十六进制表示</div>
+          <div id="hexText" class="mono"></div>
+        </div>
+      </div>
+
+      <div id="noteBox" class="warn-box"></div>
+    </div>
+
+    <!-- Module 2: Step-by-step Conversion -->
+    <div class="card">
+      <h2>2. 手把手拆解：当前数字是怎么一步步放进内存的？</h2>
+      <div id="stepsBox" class="step-list"></div>
+    </div>
+
+    <!-- Module 3: Why positive exponents > negative exponents by 1 -->
+    <div class="card">
+      <h2>3. 为什么正指数有 127 个，负指数只有 126 个？</h2>
+      <div style="font-size: 13.5px; color: var(--muted);">
+        8 位指数 <code>E</code> 一共能表示 <code>0 ~ 255</code> 共 256 个数。把正中间的 <code>127</code> 定为零点（真实指数 = <code>E - 127</code>），两头留给特殊值：
+      </div>
+      <div class="exp-map">
+        <div class="exp-seg" style="width: 7%; background: #475569;">E=0</div>
+        <div class="exp-seg" style="width: 39%; background: #2563eb;">E=1~126 → 负指数 (-126 ~ -1) 共126个</div>
+        <div class="exp-seg" style="width: 7%; background: #0ea5e9;">127(0)</div>
+        <div class="exp-seg" style="width: 40%; background: #059669;">E=128~254 → 正指数 (+1 ~ +127) 共127个</div>
+        <div class="exp-seg" style="width: 7%; background: #e11d48;">255</div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:#475569"></i><code>E=0</code>：专存 0 和非规格化极小数</span>
+        <span><i class="dot" style="background:#2563eb"></i><code>1~126</code>：126 个负指数</span>
+        <span><i class="dot" style="background:#0ea5e9"></i><code>127</code>：2^0 = 1</span>
+        <span><i class="dot" style="background:#059669"></i><code>128~254</code>：127 个正指数（多 1 个，保证 2^-126 求倒数 2^126 不溢出！）</span>
+        <span><i class="dot" style="background:#e11d48"></i><code>E=255</code>：专存 inf / NaN</span>
+      </div>
+    </div>
+
+    <!-- Module 4: Scale Comparison + 0.1+0.2 demo -->
+    <div class="card">
+      <h2>4. 为什么 <code>0.1 + 0.2 != 0.3</code>？为什么大数会丢精度？</h2>
+      <svg viewBox="0 0 820 130" style="width:100%; height:auto; display:block; margin-bottom: 12px;">
+        <text x="6" y="20" fill="#cbd5e1" font-size="13">整数 (int)：刻度完全均匀（相邻永远差 1），加爆绕回负数</text>
+        <line x1="20" y1="38" x2="760" y2="38" stroke="#475569" stroke-width="2" />
+        <g stroke="#60a5fa" stroke-width="2">
+          <line x1="30" y1="30" x2="30" y2="46"/><line x1="100" y1="30" x2="100" y2="46"/>
+          <line x1="170" y1="30" x2="170" y2="46"/><line x1="240" y1="30" x2="240" y2="46"/>
+          <line x1="310" y1="30" x2="310" y2="46"/><line x1="380" y1="30" x2="380" y2="46"/>
+          <line x1="450" y1="30" x2="450" y2="46"/><line x1="520" y1="30" x2="520" y2="46"/>
+          <line x1="590" y1="30" x2="590" y2="46"/><line x1="660" y1="30" x2="660" y2="46"/>
+          <line x1="730" y1="30" x2="730" y2="46"/>
+        </g>
+        <text x="680" y="60" fill="#fb7185" font-size="12">MAX + 1 → 绕回</text>
+
+        <text x="6" y="86" fill="#cbd5e1" font-size="13">浮点 (float/double)：0 附近极密，越往右越稀疏，尽头停在 inf</text>
+        <line x1="20" y1="104" x2="760" y2="104" stroke="#475569" stroke-width="2" />
+        <g stroke="#34d399" stroke-width="2">
+          <line x1="30" y1="96" x2="30" y2="112"/><line x1="35" y1="98" x2="35" y2="110"/>
+          <line x1="41" y1="98" x2="41" y2="110"/><line x1="49" y1="98" x2="49" y2="110"/>
+          <line x1="59" y1="98" x2="59" y2="110"/><line x1="72" y1="98" x2="72" y2="110"/>
+          <line x1="89" y1="97" x2="89" y2="111"/><line x1="112" y1="97" x2="112" y2="111"/>
+          <line x1="142" y1="97" x2="142" y2="111"/><line x1="184" y1="97" x2="184" y2="111"/>
+          <line x1="240" y1="96" x2="240" y2="112"/><line x1="316" y1="96" x2="316" y2="112"/>
+          <line x1="420" y1="96" x2="420" y2="112"/><line x1="560" y1="96" x2="560" y2="112"/>
+          <line x1="720" y1="96" x2="720" y2="112"/>
+        </g>
+        <circle cx="760" cy="104" r="5" fill="#fb7185" />
+        <text x="24" y="126" fill="#94a3b8" font-size="12">0 附近密得像沙子</text>
+        <text x="360" y="126" fill="#94a3b8" font-size="12">float 过 16777216 后间隔变 2（加 1 加不动）</text>
+        <text x="742" y="126" fill="#fb7185" font-size="12" font-weight="bold">inf</text>
+      </svg>
+
+      <table>
+        <thead>
+          <tr><th>类型</th><th>总位数</th><th>符号 S</th><th>指数 E (偏移量)</th><th>尾数 M</th><th>十进制有效数字</th><th>C++ 建议</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>float</code></td><td>32 位 (4 字节)</td><td>1 位</td><td>8 位 (减 <code>127</code>)</td><td>23 位</td><td>约 6~7 位</td><td>仅省内存时用</td></tr>
+          <tr><td><code>double</code></td><td>64 位 (8 字节)</td><td>1 位</td><td>11 位 (减 <code>1023</code>)</td><td>52 位</td><td>约 15~16 位</td><td><strong>日常首选！</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const buf = new ArrayBuffer(4);
+    const view = new DataView(buf);
+    let currentBits = new Array(32).fill(0);
+
+    const decInput = document.getElementById('decInput');
+    const signWrap = document.getElementById('signBits');
+    const expWrap = document.getElementById('expBits');
+    const manWrap = document.getElementById('manBits');
+
+    function bitsToFloat(bitsArr) {
+      let u = 0;
+      for (let i = 0; i < 32; i++) {
+        u = (u * 2) + bitsArr[i];
+      }
+      view.setUint32(0, u >>> 0, false);
+      return { u: u >>> 0, val: view.getFloat32(0, false) };
+    }
+
+    function floatToBits(num) {
+      view.setFloat32(0, num, false);
+      const u = view.getUint32(0, false);
+      return u.toString(2).padStart(32, '0').split('').map(Number);
+    }
+
+    function decimalFractionToBinary(frac, maxSteps = 26) {
+      const steps = [];
+      let cur = frac;
+      let bin = '';
+      for (let i = 0; i < maxSteps && cur > 0; i++) {
+        const prod = cur * 2;
+        const bit = prod >= 1 ? 1 : 0;
+        if (steps.length < 6) {
+          steps.push(`${cur.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')} × 2 = ${prod.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')} → 取 ${bit}`);
+        }
+        bin += bit;
+        cur = prod - bit;
+      }
+      return { bin: bin || '0', truncated: cur > 0, steps };
+    }
+
+    function renderAll(syncInput = false) {
+      const { u, val } = bitsToFloat(currentBits);
+      const s = currentBits[0];
+      const eStr = currentBits.slice(1, 9).join('');
+      const mStr = currentBits.slice(9).join('');
+      const eInt = parseInt(eStr, 2);
+      const mInt = parseInt(mStr, 2);
+
+      // Render bit cells
+      signWrap.innerHTML = '';
+      expWrap.innerHTML = '';
+      manWrap.innerHTML = '';
+
+      currentBits.forEach((b, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = b;
+        const cls = idx === 0 ? 's' : idx < 9 ? 'e' : 'm';
+        btn.className = `bit-cell ${cls} ${b ? 'on' : ''}`;
+        if (idx >= 9 && (idx - 9) % 4 === 3 && idx !== 31) btn.classList.add('nibble-gap');
+        if (idx === 4) btn.classList.add('nibble-gap');
+        btn.title = `第 ${idx} 位（点击切换 0/1）`;
+        btn.addEventListener('click', () => {
+          currentBits[idx] = currentBits[idx] ? 0 : 1;
+          renderAll(true);
+        });
+        if (idx === 0) signWrap.appendChild(btn);
+        else if (idx < 9) expWrap.appendChild(btn);
+        else manWrap.appendChild(btn);
+      });
+
+      document.getElementById('sVal').textContent = `${s} (${s ? '负' : '正'})`;
+      document.getElementById('eVal').textContent = `E=${eInt}`;
+      document.getElementById('mVal').textContent = `M=${mInt}`;
+      document.getElementById('hexText').textContent = '0x' + u.toString(16).toUpperCase().padStart(8, '0');
+
+      const typeEl = document.getElementById('typeText');
+      const formulaEl = document.getElementById('formulaText');
+      const actualEl = document.getElementById('actualText');
+      const noteEl = document.getElementById('noteBox');
+      const stepsEl = document.getElementById('stepsBox');
+
+      if (syncInput) {
+        decInput.value = Number.isNaN(val) ? 'NaN' : (val === Infinity ? 'Infinity' : (val === -Infinity ? '-Infinity' : (Object.is(val, -0) ? '-0' : val.toString())));
+      }
+
+      if (eInt === 255) {
+        if (mInt === 0) {
+          typeEl.textContent = '特殊值：无穷大 (Infinity)';
+          formulaEl.textContent = (s ? '-' : '+') + '∞';
+          actualEl.textContent = s ? '-Infinity' : 'Infinity';
+          noteEl.textContent = '💡 当指数位 E 全为 1（255）且尾数全为 0 时，表示无穷大。小数太大不会绕回负数，而是停在 inf！';
+          stepsEl.innerHTML = `<div class="step-item"><div class="step-title">触发溢出保留编码</div>符号位 S=${s}，指数 E=255 (11111111)，尾数 M=0 → IEEE 754 规定为 ${s ? '-' : '+'}inf。</div>`;
+        } else {
+          typeEl.textContent = '特殊值：NaN (非数字)';
+          formulaEl.textContent = 'Not a Number';
+          actualEl.textContent = 'NaN';
+          noteEl.textContent = '💡 指数位 E=255 且尾数非 0，表示无效运算结果（如 0.0 / 0.0 或 sqrt(-1)）。在 C++ 里 NaN == NaN 为 false！';
+          stepsEl.innerHTML = `<div class="step-item"><div class="step-title">无效数字保留编码</div>指数 E=255 (11111111)，尾数 M != 0 → 标记为 NaN。</div>`;
+        }
+        return;
+      }
+
+      if (eInt === 0) {
+        if (mInt === 0) {
+          typeEl.textContent = s ? '特殊值：-0' : '零值：+0';
+          formulaEl.textContent = s ? '-0.0' : '+0.0';
+          actualEl.textContent = s ? '-0' : '0';
+          noteEl.textContent = '💡 指数和尾数全 0 表示零。因为有独立的符号位，IEEE 754 允许存在 +0 和 -0（两者在 == 比较时相等）。';
+          stepsEl.innerHTML = `<div class="step-item"><div class="step-title">全 0 编码</div>E=0 且 M=0，数值为 0。</div>`;
+        } else {
+          typeEl.textContent = '非规格化极小数 (Subnormal)';
+          const frac = mInt / Math.pow(2, 23);
+          formulaEl.textContent = `${s ? '-' : '+'}${frac.toFixed(6)} × 2^(-126)`;
+          actualEl.textContent = val.toString();
+          noteEl.textContent = '💡 当 E=0 且 M!=0 时，取消隐含的“1.”变成“0.”，用来填补 0 附近的极微小空隙。';
+          stepsEl.innerHTML = `<div class="step-item"><div class="step-title">非规格化计算</div>无隐藏首位 1：值 = (-1)^${s} × (${mInt} / 2^23) × 2^(-126) = ${val}</div>`;
+        }
+        return;
+      }
+
+      // Normal number
+      const realExp = eInt - 127;
+      const mantissaVal = 1 + mInt / Math.pow(2, 23);
+      typeEl.textContent = '规格化浮点数 (Normal)';
+      formulaEl.textContent = `${s ? '-' : '+'}1.${mStr.slice(0, 10)}...₂ × 2^(${realExp})`;
+      actualEl.textContent = val.toString();
+
+      const absVal = Math.abs(val);
+      const intPart = Math.floor(absVal);
+      const fracPart = absVal - intPart;
+      const intBin = intPart.toString(2);
+      const fracConv = decimalFractionToBinary(fracPart, 12);
+
+      if (decInput.value.trim() === '0.1') {
+        noteEl.textContent = '💡 重点看这里：十进制 0.1 变成二进制是无限循环的 0.0001100110011...，尾数只有 23 位装不下被四舍五入截断，所以存成了 0.10000000149011612！';
+      } else if (decInput.value.trim() === '16777217') {
+        noteEl.textContent = '💡 惊不惊喜？你输入的是 16777217 (2^24 + 1)，但 float 尾数只有 23 位精度，在 2^24 处相邻两个可表示的数间隔已经变成 2，所以 16777217 被强行舍入成了 16777216！';
+      } else {
+        noteEl.textContent = `💡 真实计算过程：(-1)^${s} × ${mantissaVal.toFixed(7)} × 2^(${realExp}) = ${val}`;
+      }
+
+      stepsEl.innerHTML = `
+        <div class="step-item">
+          <div class="step-title">第 1 步：确定符号位 S</div>
+          数值为${s ? '负数' : '非负数'}，所以最高位 <code>S = ${s}</code>。
+        </div>
+        <div class="step-item">
+          <div class="step-title">第 2 步：绝对值写成二进制</div>
+          整数部分 ${intPart} → <code>${intBin}</code>；小数部分 ${fracPart.toPrecision(6)} → <code>0.${fracConv.bin}${fracConv.truncated ? '...' : ''}</code>
+          ${fracConv.steps.length ? `<br><span style="color:var(--muted); font-size:12px;">小数乘2取整前几步：${fracConv.steps.join(' ； ')}</span>` : ''}
+        </div>
+        <div class="step-item">
+          <div class="step-title">第 3 步：滑动小数点变成“1.xxx × 2^k”（浮点的由来！）</div>
+          把小数点${realExp >= 0 ? '左移' : '右移'} <strong>${Math.abs(realExp)}</strong> 位，得到规格化形式：<code>1.${mStr}₂ × 2^(${realExp})</code>，其中真实指数 <code>k = ${realExp}</code>。
+        </div>
+        <div class="step-item">
+          <div class="step-title">第 4 步：指数加偏移量 127，隐藏首位 1，拼装 32 位</div>
+          <code>E = ${realExp} + 127 = ${eInt}</code>（二进制 <code>${eStr}</code>）；小数点左边的 <code>1</code> 永远存在所以省掉不存，只存后面的 23 位尾数 <code>${mStr}</code>！
+        </div>
+      `;
+    }
+
+    function parseAndRender(raw) {
+      const t = raw.trim();
+      let v;
+      if (/^nan$/i.test(t)) v = NaN;
+      else if (/^[+-]?inf(inity)?$/i.test(t)) v = t.startsWith('-') ? -Infinity : Infinity;
+      else if (t === '-0') v = -0;
+      else {
+        v = Number(t);
+        if (Number.isNaN(v)) return;
+      }
+      currentBits = floatToBits(v);
+      renderAll(false);
+    }
+
+    document.querySelectorAll('.btn[data-v]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn[data-v]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        decInput.value = btn.dataset.v;
+        parseAndRender(btn.dataset.v);
+      });
+    });
+
+    decInput.addEventListener('input', () => {
+      document.querySelectorAll('.btn[data-v]').forEach(b => b.classList.remove('active'));
+      parseAndRender(decInput.value);
+    });
+
+    document.querySelector('.btn[data-v="0.1"]').classList.add('active');
+    parseAndRender('0.1');
+  </script>
+</body>
+</html>

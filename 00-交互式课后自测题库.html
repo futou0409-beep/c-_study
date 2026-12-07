@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C++ 系统学习 · 交互式课后自测题库</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111c33;
+      --card: #1e293b;
+      --card-hover: #253349;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --err: #fb7185;
+      --err-soft: rgba(251, 113, 133, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --code-bg: #0b1220;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 64px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* 章节导航栏 */
+    .chapter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .chapter-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .chapter-btn:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    .chapter-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    .chapter-btn.locked {
+      opacity: 0.6;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--muted);
+    }
+
+    .chapter-btn.active .badge {
+      background: rgba(56, 189, 248, 0.25);
+      color: var(--accent);
+    }
+
+    /* 仪表盘 */
+    .dashboard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+
+    .dash-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .dash-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .dash-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stat-num {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-ok { color: var(--ok); }
+    .stat-err { color: var(--err); }
+
+    .progress-track {
+      height: 8px;
+      background: var(--code-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.25s ease;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filters, .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    .btn.active-filter {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1220;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+
+    .btn-danger {
+      border-color: rgba(251, 113, 133, 0.45);
+      color: var(--err);
+    }
+
+    .btn-danger:hover {
+      background: var(--err-soft);
+      border-color: var(--err);
+    }
+
+    /* 题目卡片 */
+    .q-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .q-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      transition: border-color 0.2s ease;
+    }
+
+    .q-card.is-correct {
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+
+    .q-card.is-wrong {
+      border-color: rgba(251, 113, 133, 0.65);
+    }
+
+    .q-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .q-num {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 14px;
+    }
+
+    .q-tag {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .q-topic {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .q-status {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .q-status.ok { background: var(--ok-soft); color: var(--ok); }
+    .q-status.err { background: var(--err-soft); color: var(--err); }
+    .q-status.pending { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+
+    .q-prompt {
+      font-size: 15px;
+      color: #f8fafc;
+      margin-bottom: 12px;
+    }
+
+    code.inline {
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #7dd3fc;
+    }
+
+    pre.code-block {
+      margin: 10px 0 14px;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #e2e8f0;
+    }
+
+    /* 选项 */
+    .options {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .opt-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 14px;
+    }
+
+    .opt-label:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    .opt-label input[type="radio"] {
+      margin-top: 4px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .opt-label.opt-correct {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .opt-label.opt-wrong {
+      border-color: var(--err);
+      background: var(--err-soft);
+    }
+
+    /* 输入框与内联代码填空 */
+    .blank-input {
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 13.5px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 3px 8px;
+      min-width: 110px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .blank-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .blank-input.wide {
+      width: 100%;
+      max-width: 420px;
+      padding: 8px 12px;
+      margin-top: 6px;
+    }
+
+    .blank-input.in-code {
+      min-width: 96px;
+      padding: 1px 8px;
+      margin: 0 2px;
+      background: #172554;
+      border-color: #38bdf8;
+      color: #f8fafc;
+    }
+
+    .blank-input.input-ok {
+      border-color: var(--ok);
+      background: rgba(52, 211, 153, 0.15);
+    }
+
+    .blank-input.input-err {
+      border-color: var(--err);
+      background: rgba(251, 113, 133, 0.15);
+    }
+
+    .trace-box {
+      margin-bottom: 14px;
+    }
+
+    .trace-label {
+      font-size: 13px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .q-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hint-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--warn-soft);
+      border-left: 3px solid var(--warn);
+      border-radius: 6px;
+      font-size: 13.5px;
+      color: #fde68a;
+      display: none;
+    }
+
+    .hint-box.show { display: block; }
+
+    .explain-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      display: none;
+    }
+
+    .explain-box.show { display: block; }
+
+    .explain-box.ok {
+      background: var(--ok-soft);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    .explain-box.err {
+      background: var(--err-soft);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+    }
+
+    .explain-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .explain-box.ok .explain-title { color: var(--ok); }
+    .explain-box.err .explain-title { color: var(--err); }
+
+    .empty-state {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      color: #f8fafc;
+    }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>C++ 系统学习 · 交互式课后自测题库</h1>
+      <p class="subtitle">100% 离线单页前端 · 支持现场批改、答案对比、原理解析与自动存档 · 后续章节题库将持续追加到这里</p>
+    </header>
+
+    <nav class="chapter-bar" id="chapterBar"></nav>
+
+    <section class="dashboard" id="dashboard"></section>
+
+    <main class="q-list" id="questionList"></main>
+
+    <footer>
+      做题记录自动保存在当前浏览器的本地存储（localStorage）中，刷新页面不会丢失。
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 题库数据结构（后续只需往对应章节的 questions 数组里追加题目即可）
+    // 支持题型：
+    //   1. "choice"     : 单选题（options + answer 为选项下标 0..n）
+    //   2. "blank"      : 概念/语句填空（template 中用 {{0}}、{{1}} 占位，answers 为每空允许答案数组）
+    //   3. "trace"      : 读代码写输出（code + answers 允许答案数组）
+    //   4. "code_blank" : 代码填空（code 中用 {{0}}、{{1}} 占位，answers 为每空允许答案数组）
+    // =========================================================================
+    const CHAPTERS = [
+      {
+        id: "ch01",
+        shortTitle: "01 入门与流程控制",
+        title: "第 01 章 · C++ 基础语法（上：入门与流程控制）",
+        unlocked: true,
+        questions: [
+          {
+            id: "ch01-q01",
+            type: "choice",
+            topic: "输入输出与性能",
+            prompt: "在使用 <code>cout</code> 输出大量数据时（例如刷算法题打印几万行），下面哪种换行写法速度更快且不容易超时？",
+            options: [
+              "每次都使用 <code>cout &lt;&lt; x &lt;&lt; endl;</code>",
+              "使用 <code>cout &lt;&lt; x &lt;&lt; '\\n';</code>（配合关同步）",
+              "两种完全一样，没有任何性能差别",
+              "把所有数字先转成 <code>float</code> 再用 <code>endl</code> 输出"
+            ],
+            answer: 1,
+            hint: "想一想 endl 除了换行之外，还会强制触发什么额外动作？",
+            explanation: "<code>endl</code> 等价于“换行 + 强制刷新输出缓冲区（flush）”，频繁调用会拖慢几倍甚至超时；普通输出换行用 <code>'\\n'</code> 即可，同时在 <code>main</code> 开头加上 <code>ios::sync_with_stdio(false); cin.tie(nullptr);</code> 提速明显。"
+          },
+          {
+            id: "ch01-q02",
+            type: "choice",
+            topic: "整型溢出与字面量后缀",
+            prompt: "已知 <code>int a = 100000, b = 100000;</code>，下面哪一行代码能<strong>正确</strong>计算出 <code>10000000000</code> 而不发生 <code>int</code> 乘法溢出？",
+            options: [
+              "<code>long long ans = a * b;</code>",
+              "<code>long long ans = (long long)(a * b);</code>",
+              "<code>long long ans = 1LL * a * b;</code>",
+              "<code>unsigned int ans = a * b;</code>"
+            ],
+            answer: 2,
+            hint: "关键在于“在乘法发生之前”还是“乘法溢出之后”才升级为 long long。",
+            explanation: "A 和 B 都是先把两个 <code>int</code> 相乘，结果早已突破 21 亿溢出成垃圾值后，才塞进 <code>long long</code>；D 的 <code>unsigned int</code> 最大约 42.9 亿，依然装不下 100 亿；只有 C 中的 <code>1LL * a * b</code> 先把左边的运算升级为 <code>long long</code>，从第一步起就在 64 位整数里安全计算。"
+          },
+          {
+            id: "ch01-q03",
+            type: "choice",
+            topic: "整除与类型转换",
+            prompt: "下列哪段代码能让变量 <code>res</code> 真正得到 <code>2.5</code>？",
+            options: [
+              "<code>double res = 5 / 2;</code>",
+              "<code>double res = (double)(5 / 2);</code>",
+              "<code>double res = static_cast&lt;double&gt;(5) / 2;</code>",
+              "<code>int res = 5.0 / 2;</code>"
+            ],
+            answer: 2,
+            hint: "C++ 中两个整数做 / 运算，结果会先被截断成整数。",
+            explanation: "A 中 <code>5 / 2</code> 是整除得到 <code>2</code>；B 中括号先算 <code>5 / 2</code> 已经是 <code>2</code> 了，再强转也是 <code>2.0</code>；D 中 <code>res</code> 是 <code>int</code> 存不下小数；C 先把 <code>5</code> 显式转为 <code>double</code>（<code>5.0</code>），于是 <code>5.0 / 2</code> 触发浮点除法得到 <code>2.5</code>。"
+          },
+          {
+            id: "ch01-q04",
+            type: "choice",
+            topic: "运算符优先级与位运算",
+            prompt: "已知 <code>int x = 4;</code>（偶数），下面哪一条判断 <code>x</code> 是否为偶数的表达式结果<strong>反而是错的</strong>（最经典优先级陷阱）？",
+            options: [
+              "<code>(x &amp; 1) == 0</code>",
+              "<code>x &amp; 1 == 0</code>",
+              "<code>x % 2 == 0</code>",
+              "<code>!(x &amp; 1)</code>"
+            ],
+            answer: 1,
+            hint: "比较运算符 == 和按位与 & 谁的优先级更高？",
+            explanation: "因为 <code>==</code> 的优先级<strong>高于</strong> <code>&amp;</code>！所以 <code>x &amp; 1 == 0</code> 会被编译器理解成 <code>x &amp; (1 == 0)</code>，也就是 <code>x &amp; 0</code>，无论 <code>x</code> 是奇数还是偶数，结果永远是 <code>0</code>（假）！写位运算判断条件时务必加括号：<code>(x &amp; 1) == 0</code>。"
+          },
+          {
+            id: "ch01-q05",
+            type: "choice",
+            topic: "IEEE 754 浮点数底层原理",
+            prompt: "关于 IEEE 754 单精度浮点数 <code>float</code>，下列说法<strong>错误</strong>的是：",
+            options: [
+              "共占 32 bit，依次划分为 1 位符号位 + 8 位指数位 + 23 位尾数位",
+              "8 位指数位采用偏移量 <code>127</code> 存储（存储值 = 真实指数 + 127）",
+              "在二进制里写 <code>0.1 + 0.2 == 0.3</code> 一定精确成立，可以直接用 <code>==</code> 比较两个小数",
+              "浮点数越大时，相邻两个可表示浮点数之间的间隔越稀疏"
+            ],
+            answer: 2,
+            hint: "十进制的 0.1 和 0.2 化成二进制后会变成什么小数？",
+            explanation: "十进制的 <code>0.1</code> 和 <code>0.2</code> 在二进制下是无限循环小数，存进 <code>float/double</code> 时会有微小的截断误差，因此 <code>0.1 + 0.2</code> 并不严格等于 <code>0.3</code>。工程和刷题中判断两个浮点数相等应该写 <code>fabs(a - b) &lt; 1e-9</code>。"
+          },
+          {
+            id: "ch01-q06",
+            type: "choice",
+            topic: "数组与字符串结束符 \\0 误区",
+            prompt: "以下关于 C++ 数组的说法，哪一项是<strong>正确</strong>的？",
+            options: [
+              "定义 <code>int a[5];</code> 后，因为系统要在最后留 <code>\\0</code>，所以它实际占用 6 个 <code>int</code> 的空间",
+              "定义 <code>int a[5];</code> 后，合法访问下标范围是 <code>a[1]</code> 到 <code>a[5]</code>",
+              "<code>char s[5] = \"hello\";</code> 可以正常编译通过，因为末尾的 <code>\\0</code> 不占长度",
+              "<code>int a[5];</code> 只有 5 个格子（<code>a[0]~a[4]</code>），普通数值数组末尾没有 <code>\\0</code>"
+            ],
+            answer: 3,
+            hint: "普通数值数组需要 \\0 吗？5 个字母的 \"hello\" 用 char 数组存最少需要几格？",
+            explanation: "普通数值数组根本没有 <code>\\0</code>，写了 <code>[5]</code> 就是实打实的 5 个格子，合法下标是 <code>0 ~ len-1</code>（即 <code>0~4</code>）。只有用 <code>char</code> 数组存 C 风格字符串时才需要 <code>\\0</code> 占 1 格，因此 <code>\"hello\"</code>（5 个字母 + 1 个 <code>\\0</code>）至少需要 <code>char s[6]</code>。"
+          },
+          {
+            id: "ch01-q07",
+            type: "choice",
+            topic: "变量生命周期与 static",
+            prompt: "在某个函数内部写了 <code>static int cnt = 0; cnt++;</code>，关于这个 <code>cnt</code>，下列说法<strong>正确</strong>的是：",
+            options: [
+              "因为带了 <code>static</code>（静态），所以 <code>cnt</code> 的值在 <code>cnt++</code> 后依然永远是 <code>0</code>",
+              "<code>static</code> 让 <code>cnt</code> 在整个文件所有函数里都能直接访问",
+              "<code>cnt = 0</code> 只在第一次进入该函数时执行，函数结束后 <code>cnt</code> 不销毁，下次进入保留上次的值",
+              "<code>static</code> 变量在函数结束时就会被立刻销毁"
+            ],
+            answer: 2,
+            hint: "想一想 static 管的是“值不能改”还是“内存位置固定、出函数不销毁”？",
+            explanation: "控制“值不能改”的是 <code>const</code>；<code>static</code> 局部变量<strong>完全可以修改</strong>，它只是生命周期延长到整个程序结束才销毁（出函数时不销毁），但作用域依然局限在当前函数大括号内，外面看不见它。"
+          },
+          {
+            id: "ch01-q08",
+            type: "trace",
+            topic: "循环、continue 与 break",
+            prompt: "阅读下面代码，写出屏幕上最终打印出的完整结果（数字之间用空格隔开）：",
+            code: `for (int i = 1; i <= 8; ++i) {
+    if (i % 3 == 0) continue;
+    if (i == 7) break;
+    cout << i << " ";
+}`,
+            answers: ["1 2 4 5"],
+            normalize: "spaces",
+            hint: "i = 3 和 i = 6 会触发 continue；i = 7 会直接触发 break。",
+            explanation: "<code>i=1</code> 打印 1；<code>i=2</code> 打印 2；<code>i=3</code> 被 <code>continue</code> 跳过；<code>i=4</code> 打印 4；<code>i=5</code> 打印 5；<code>i=6</code> 被 <code>continue</code> 跳过；<code>i=7</code> 触发 <code>break</code> 直接结束整个 <code>for</code> 循环（8 不会执行）。所以输出 <code>1 2 4 5</code>。"
+          },
+          {
+            id: "ch01-q09",
+            type: "trace",
+            topic: "do...while 与 while 对比",
+            prompt: "阅读下面代码，写出最终输出的两行数字或用空格分隔的结果（例如：<code>x y</code>）：",
+            code: `int a = 0, b = 0;
+while (a > 0) {
+    a++;
+}
+do {
+    b++;
+} while (b > 10);
+cout << a << " " << b;`,
+            answers: ["0 1"],
+            normalize: "spaces",
+            hint: "while 先判断后执行，do...while 先执行一次再判断。",
+            explanation: "<code>while (a > 0)</code> 刚开始 <code>0 > 0</code> 为假，循环体一次都不执行，<code>a</code> 仍是 <code>0</code>；而 <code>do...while</code> 先无条件执行一次 <code>b++</code>（<code>b</code> 变成 <code>1</code>），再去判断 <code>1 > 10</code> 为假才退出，所以输出 <code>0 1</code>。"
+          },
+          {
+            id: "ch01-q10",
+            type: "trace",
+            topic: "形参实参、重名陷阱与值/引用传递",
+            prompt: "阅读下面代码，写出 <code>main()</code> 最后一行 <code>cout</code> 输出的两个数字（用空格隔开）：",
+            code: `void f1(int a) { a += 5; }
+void f2(int& a) { a *= 2; }
+
+int main() {
+    int a = 10;
+    f1(a);
+    f2(a);
+    cout << a << " ";
+    f1(a);
+    cout << a;
+    return 0;
+}`,
+            answers: ["20 20"],
+            normalize: "spaces",
+            hint: "注意区分谁是值传递（复印件），谁是引用传递（改本尊）。",
+            explanation: "<code>f1(int a)</code> 是值传递，形参 <code>a</code> 虽然和外面的实参重名，但只是复印件，改它不影响外面的 <code>a</code>。第一次 <code>f1(a)</code> 后 <code>a</code> 仍是 10；接着 <code>f2(a)</code> 是引用传递，把本尊翻倍成 20；先打印第一个 <code>20</code>；第二次 <code>f1(a)</code> 依然改不动外面的 <code>a</code>，再打印第二个 <code>20</code>。"
+          },
+          {
+            id: "ch01-q11",
+            type: "trace",
+            topic: "递归调用与回溯计算",
+            prompt: "阅读下面的递归函数，请问调用 <code>calc(4)</code> 的返回值是多少？（直接填数字）",
+            code: `int calc(int n) {
+    if (n <= 1) return 2;
+    return n + calc(n - 1);
+}`,
+            answers: ["11"],
+            normalize: "exact",
+            hint: "先往下拆到 calc(1) = 2，再一层层加回去：calc(2) = 2 + calc(1)...",
+            explanation: "去程展开：<code>calc(4) = 4 + calc(3) = 4 + 3 + calc(2) = 4 + 3 + 2 + calc(1)</code>；触底时 <code>calc(1) = 2</code>；回程累加：<code>2 + 2 = 4</code> → <code>4 + 3 = 7</code> → <code>7 + 4 = 11</code>。"
+          },
+          {
+            id: "ch01-q12",
+            type: "trace",
+            topic: "全局 / 局部 / 静态局部生命周期",
+            prompt: "连续调用两次 <code>step()</code> 后，第二次调用输出的一行结果是什么？（格式如：<code>1 2 3</code>）",
+            code: `int g = 1;
+void step() {
+    int loc = 1;
+    static int st = 1;
+    g += 2;
+    loc += 2;
+    st += 2;
+    cout << g << " " << loc << " " << st << "\\n";
+}
+int main() {
+    step(); // 第1次
+    step(); // 第2次（求这一行的输出）
+    return 0;
+}`,
+            answers: ["5 3 5"],
+            normalize: "spaces",
+            hint: "第 1 次结束时 g=3, loc=3(随即销毁), st=3(保留)。第 2 次进来谁重置了，谁接着加？",
+            explanation: "第 1 次调用后：<code>g=3</code>、<code>loc=3</code>（出函数销毁）、<code>st=3</code>（出函数保留）。第 2 次调用时：<code>g</code> 在 3 的基础上 +2 变成 <code>5</code>；<code>loc</code> 重新出生为 1 再 +2 还是 <code>3</code>；<code>st</code> 跳过初始化，在 3 的基础上 +2 变成 <code>5</code>。所以第二行输出 <code>5 3 5</code>。"
+          },
+          {
+            id: "ch01-q13",
+            type: "blank",
+            topic: "位运算三大高频技巧",
+            prompt: "补全下面三个位运算常用操作中的运算符：",
+            template: `1) 判断正整数 n 是否为偶数：<code>(n {{0}} 1) == 0</code><br>
+2) 取出 n 二进制的第 k 位（从右往左第 0 位起）：<code>(n &gt;&gt; k) {{1}} 1</code><br>
+3) 将 n 二进制的第 k 位置为 1：<code>n {{2}} (1 &lt;&lt; k)</code>`,
+            answers: [
+              ["&"],
+              ["&"],
+              ["|"]
+            ],
+            normalize: "code",
+            hint: "取位/留特定位用按位与（1保留、0清零），强制置 1 用按位或。",
+            explanation: "第 1 空填 <code>&amp;</code>（<code>n &amp; 1</code> 只保留最低位判断奇偶）；第 2 空填 <code>&amp;</code>（右移 <code>k</code> 位把目标位挪到最右边后，用 <code>&amp; 1</code> 提取）；第 3 空填 <code>|</code>（<code>1 &lt;&lt; k</code> 只有第 <code>k</code> 位是 1，按位或保证该位必定变 1 且不影响其他位）。"
+          },
+          {
+            id: "ch01-q14",
+            type: "blank",
+            topic: "补码与异或性质",
+            prompt: "根据补码和异或（<code>^</code>）的硬件规则填空：",
+            template: `1) 在 32 位有符号 <code>int</code> 中，<code>~0</code>（0 全部按位取反）对应的十进制数是 {{0}}<br>
+2) 任何数和自己异或等于 {{1}}（即 <code>a ^ a</code>），和 <code>0</code> 异或等于 {{2}}（即 <code>a ^ 0</code>）`,
+            answers: [
+              ["-1"],
+              ["0"],
+              ["a", "它自己", "本身", "原数"]
+            ],
+            normalize: "code",
+            hint: "全 1 的 32 位补码是多少？同为 0、异为 1。",
+            explanation: "<code>0</code> 全是 0，按位取反 <code>~0</code> 变成 32 个全 <code>1</code>；在补码规则中，全 <code>1</code> 正好代表 <code>-1</code>（可以验算 <code>-1 + 1 = 0</code> 进位溢出）。异或满足“相同为 0”，所以 <code>a ^ a == 0</code>，而 <code>a ^ 0 == a</code>。"
+          },
+          {
+            id: "ch01-q15",
+            type: "code_blank",
+            topic: "代码填空：统计二进制中 1 的个数",
+            prompt: "补全下面函数，利用 <code>n &amp; (n - 1)</code>“消除二进制最右边的 1”这一技巧，统计非负整数 <code>n</code> 的二进制中有多少个 <code>1</code>：",
+            code: `int countOnes(int n) {
+    int cnt = 0;
+    while ({{0}}) {
+        n = {{1}}; // 每次循环消除最右边的 1
+        cnt++;
+    }
+    return cnt;
+}`,
+            answers: [
+              ["n > 0", "n != 0", "n"],
+              ["n & (n - 1)", "n & n - 1"]
+            ],
+            normalize: "code",
+            hint: "只要 n 还有 1（即 n > 0 或 n != 0）就继续循环；循环体用经典消 1 公式。",
+            explanation: "第 1 空填 <code>n &gt; 0</code>（或 <code>n != 0</code> / <code>n</code>），表示只要二进制里还剩有 1 就继续；第 2 空填 <code>n &amp; (n - 1)</code>，每次直接敲掉最右边的一个 1，敲了几次就说明原来有几个 1。"
+          },
+          {
+            id: "ch01-q16",
+            type: "code_blank",
+            topic: "代码填空：二维数组查找与跳出多层循环",
+            prompt: "下面代码要在 <code>3 × 4</code> 的矩阵里查找 <code>target</code>，找到后打印坐标并<strong>彻底退出两层循环</strong>，请补全空缺处：",
+            code: `bool found = false;
+for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 4; ++j) {
+        if (grid[i][j] == target) {
+            cout << i << " " << j << "\\n";
+            {{0}} = true;
+            break; // 跳出内层 j 循环
+        }
+    }
+    if ({{1}}) break; // 彻底退出外层 i 循环
+}`,
+            answers: [
+              ["found"],
+              ["found", "found == true"]
+            ],
+            normalize: "code",
+            hint: "内层 break 只能跳出 j 循环，需要借助标志变量通知外层一起 break。",
+            explanation: "第 1 空填 <code>found</code>，把标志位设为 <code>true</code>；第 2 空填 <code>found</code>（或 <code>found == true</code>），让外层 <code>i</code> 循环检查到标志位为真后也紧跟着 <code>break</code>，避免继续无意义扫描后面的行。"
+          }
+        ]
+      },
+      { id: "ch02", shortTitle: "02 指针与内存模型", title: "第 02 章 · C++ 基础语法（下：指针、结构体与内存模型）", unlocked: false, questions: [] },
+      { id: "ch03", shortTitle: "03 面向对象 OOP", title: "第 03 章 · C++ 面向对象编程（OOP）", unlocked: false, questions: [] },
+      { id: "ch04", shortTitle: "04 模板与 STL", title: "第 04 章 · 泛型编程与 STL 标准模板库", unlocked: false, questions: [] },
+      { id: "ch05", shortTitle: "05 基础数据结构", title: "第 05 章 · 基础数据结构（手写实现篇）", unlocked: false, questions: [] },
+      { id: "ch06", shortTitle: "06 进阶数据结构", title: "第 06 章 · 进阶数据结构", unlocked: false, questions: [] },
+      { id: "ch07", shortTitle: "07 基础算法", title: "第 07 章 · C++ 基础算法", unlocked: false, questions: [] },
+      { id: "ch08", shortTitle: "08 进阶算法", title: "第 08 章 · C++ 进阶算法", unlocked: false, questions: [] }
+    ];
+
+    const STORAGE_KEY = "cpp_study_quiz_state_v1";
+
+    const TYPE_NAMES = {
+      choice: "单选题",
+      blank: "概念填空",
+      trace: "读代码写输出",
+      code_blank: "代码填空"
+    };
+
+    let state = loadState();
+    let currentChapterId = "ch01";
+    let currentFilter = "all"; // all | choice | fill | wrong
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { answers: {}, checked: {} };
+      } catch {
+        return { answers: {}, checked: {} };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // 忽略隐私模式或存储限制
+      }
+    }
+
+    function normalizeText(val, mode) {
+      if (val == null) return "";
+      let s = String(val).trim();
+      if (mode === "spaces") {
+        s = s.replace(/\s+/g, " ");
+      } else if (mode === "code") {
+        // 允许空格略有差异，例如 "n&(n-1)" 和 "n & (n - 1)" 均可通过
+        s = s.replace(/\s+/g, "");
+      }
+      return s;
+    }
+
+    function isQuestionCorrect(q) {
+      const userAns = state.answers[q.id];
+      if (q.type === "choice") {
+        return userAns === q.answer;
+      }
+      if (q.type === "trace") {
+        const u = normalizeText(userAns, q.normalize || "spaces");
+        if (!u) return false;
+        return q.answers.some(a => normalizeText(a, q.normalize || "spaces") === u);
+      }
+      if (q.type === "blank" || q.type === "code_blank") {
+        if (!Array.isArray(userAns)) return false;
+        return q.answers.every((allowedList, idx) => {
+          const u = normalizeText(userAns[idx] || "", q.normalize || "code");
+          if (!u) return false;
+          return allowedList.some(a => normalizeText(a, q.normalize || "code") === u);
+        });
+      }
+      return false;
+    }
+
+    function isBlankItemCorrect(q, idx) {
+      const userAns = Array.isArray(state.answers[q.id]) ? state.answers[q.id][idx] : "";
+      const u = normalizeText(userAns, q.normalize || "code");
+      if (!u) return false;
+      return q.answers[idx].some(a => normalizeText(a, q.normalize || "code") === u);
+    }
+
+    function formatCorrectAnswer(q) {
+      if (q.type === "choice") {
+        const letter = String.fromCharCode(65 + q.answer);
+        return `${letter}. ${q.options[q.answer]}`;
+      }
+      if (q.type === "trace") {
+        return `<code>${escapeHtml(q.answers[0])}</code>`;
+      }
+      if (q.type === "blank" || q.type === "code_blank") {
+        return q.answers
+          .map((list, idx) => `空 ${idx + 1}：<code>${escapeHtml(list[0])}</code>`)
+          .join(" &nbsp;|&nbsp; ");
+      }
+      return "";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getChapter(id) {
+      return CHAPTERS.find(c => c.id === id) || CHAPTERS[0];
+    }
+
+    function renderChapterBar() {
+      const bar = document.getElementById("chapterBar");
+      bar.innerHTML = CHAPTERS.map(ch => {
+        const active = ch.id === currentChapterId ? "active" : "";
+        const locked = ch.unlocked ? "" : "locked";
+        const badgeText = ch.unlocked ? `${ch.questions.length} 题` : "待补充";
+        return `
+          <button class="chapter-btn ${active} ${locked}" data-chid="${ch.id}">
+            <span>${ch.shortTitle}</span>
+            <span class="badge">${badgeText}</span>
+          </button>
+        `;
+      }).join("");
+
+      bar.querySelectorAll(".chapter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentChapterId = btn.dataset.chid;
+          currentFilter = "all";
+          renderAll();
+        });
+      });
+    }
+
+    function renderDashboard() {
+      const ch = getChapter(currentChapterId);
+      const dash = document.getElementById("dashboard");
+
+      if (!ch.unlocked) {
+        dash.innerHTML = `
+          <div class="dash-top">
+            <div class="dash-title">${ch.title}</div>
+            <div class="dash-stats">状态：<span class="stat-num">尚未解锁</span></div>
+          </div>
+        `;
+        return;
+      }
+
+      const total = ch.questions.length;
+      let checkedCount = 0;
+      let correctCount = 0;
+      let wrongCount = 0;
+
+      ch.questions.forEach(q => {
+        if (state.checked[q.id]) {
+          checkedCount++;
+          if (isQuestionCorrect(q)) correctCount++;
+          else wrongCount++;
+        }
+      });
+
+      const rate = checkedCount > 0 ? Math.round((correctCount / checkedCount) * 100) : 0;
+      const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+      dash.innerHTML = `
+        <div class="dash-top">
+          <div class="dash-title">${ch.title}</div>
+          <div class="dash-stats">
+            <span>共 <span class="stat-num">${total}</span> 题</span>
+            <span>已批改 <span class="stat-num">${checkedCount}</span></span>
+            <span>答对 <span class="stat-num stat-ok">${correctCount}</span></span>
+            <span>做错 <span class="stat-num stat-err">${wrongCount}</span></span>
+            <span>已改正确率 <span class="stat-num">${rate}%</span></span>
+          </div>
+        </div>
+        <div class="progress-track" title="本章掌握进度 ${pct}%">
+          <div class="progress-fill" style="width: ${pct}%"></div>
+        </div>
+        <div class="toolbar">
+          <div class="filters">
+            <button class="btn ${currentFilter === "all" ? "active-filter" : ""}" data-filter="all">全部题目 (${total})</button>
+            <button class="btn ${currentFilter === "choice" ? "active-filter" : ""}" data-filter="choice">选择题</button>
+            <button class="btn ${currentFilter === "trace" ? "active-filter" : ""}" data-filter="trace">读代码</button>
+            <button class="btn ${currentFilter === "fill" ? "active-filter" : ""}" data-filter="fill">填空/代码填空</button>
+            <button class="btn ${currentFilter === "wrong" ? "active-filter" : ""}" data-filter="wrong">错题/未通过</button>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="checkAllBtn">全部批改</button>
+            <button class="btn btn-danger" id="resetChapterBtn">重置本章</button>
+          </div>
+        </div>
+      `;
+
+      dash.querySelectorAll("[data-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter;
+          renderDashboard();
+          renderQuestions();
+        });
+      });
+
+      document.getElementById("checkAllBtn").addEventListener("click", () => {
+        ch.questions.forEach(q => {
+          state.checked[q.id] = true;
+        });
+        saveState();
+        renderDashboard();
+        renderQuestions();
+      });
+
+      document.getElementById("resetChapterBtn").addEventListener("click", () => {
+        if (!confirm("确定清空本章所有作答记录，重新开始测试吗？")) return;
+        ch.questions.forEach(q => {
+          delete state.answers[q.id];
+          delete state.checked[q.id];
+        });
+        saveState();
+        renderDashboard();
+        renderQuestions();
+      });
+    }
+
+    function renderBlankMarkup(templateStr, q, inCode) {
+      const checked = !!state.checked[q.id];
+      const saved = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+      return templateStr.replace(/\{\{(\d+)\}\}/g, (_, idxStr) => {
+        const idx = Number(idxStr);
+        const val = escapeHtml(saved[idx] || "");
+        let cls = inCode ? "blank-input in-code" : "blank-input";
+        if (checked) {
+          cls += isBlankItemCorrect(q, idx) ? " input-ok" : " input-err";
+        }
+        return `<input type="text" class="${cls}" data-qid="${q.id}" data-blank="${idx}" value="${val}" placeholder="空 ${idx + 1}" autocomplete="off" spellcheck="false" />`;
+      });
+    }
+
+    function renderQuestions() {
+      const ch = getChapter(currentChapterId);
+      const list = document.getElementById("questionList");
+
+      if (!ch.unlocked) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <h3>${ch.title} · 题库待补充</h3>
+            <p>学完这一章正文后，直接告诉我“把这一章的题目也补进自测前端里”，我就帮你继续追加进来！</p>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = ch.questions.filter(q => {
+        if (currentFilter === "all") return true;
+        if (currentFilter === "choice") return q.type === "choice";
+        if (currentFilter === "trace") return q.type === "trace";
+        if (currentFilter === "fill") return q.type === "blank" || q.type === "code_blank";
+        if (currentFilter === "wrong") {
+          return !state.checked[q.id] || !isQuestionCorrect(q);
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <h3>当前筛选下没有题目</h3>
+            <p>如果是在“错题/未通过”里看到这里空了，说明本章题目已经全部答对啦 🎉</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(q => {
+        const originalIdx = ch.questions.findIndex(item => item.id === q.id) + 1;
+        const checked = !!state.checked[q.id];
+        const correct = checked && isQuestionCorrect(q);
+
+        const cardClass = checked ? (correct ? "is-correct" : "is-wrong") : "";
+        const statusBadge = !checked
+          ? `<span class="q-status pending">待批改</span>`
+          : correct
+            ? `<span class="q-status ok">✓ 回答正确</span>`
+            : `<span class="q-status err">✗ 回答有误</span>`;
+
+        let bodyHtml = "";
+
+        if (q.type === "choice") {
+          const selected = state.answers[q.id];
+          bodyHtml = `
+            <div class="options">
+              ${q.options.map((opt, idx) => {
+                const letter = String.fromCharCode(65 + idx);
+                let optClass = "";
+                if (checked) {
+                  if (idx === q.answer) optClass = "opt-correct";
+                  else if (selected === idx && idx !== q.answer) optClass = "opt-wrong";
+                }
+                return `
+                  <label class="opt-label ${optClass}">
+                    <input type="radio" name="radio-${q.id}" value="${idx}" data-qid="${q.id}" ${selected === idx ? "checked" : ""} />
+                    <span><strong>${letter}.</strong> ${opt}</span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else if (q.type === "trace") {
+          const val = escapeHtml(state.answers[q.id] || "");
+          const inputCls = checked ? (correct ? "input-ok" : "input-err") : "";
+          bodyHtml = `
+            <pre class="code-block"><code>${escapeHtml(q.code)}</code></pre>
+            <div class="trace-box">
+              <label class="trace-label">填写输出结果（多个结果请用单个空格隔开）：</label>
+              <input type="text" class="blank-input wide ${inputCls}" data-qid="${q.id}" data-trace="1" value="${val}" placeholder="在此输入你的答案..." autocomplete="off" spellcheck="false" />
+            </div>
+          `;
+        } else if (q.type === "blank") {
+          bodyHtml = `
+            <div style="background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; line-height: 2.2;">
+              ${renderBlankMarkup(q.template, q, false)}
+            </div>
+          `;
+        } else if (q.type === "code_blank") {
+          const escaped = escapeHtml(q.code);
+          bodyHtml = `
+            <pre class="code-block"><code>${renderBlankMarkup(escaped, q, true)}</code></pre>
+          `;
+        }
+
+        const explainHtml = checked
+          ? `
+            <div class="explain-box show ${correct ? "ok" : "err"}">
+              <div class="explain-title">${correct ? "✓ 批改结果：正确！" : "✗ 批改结果：不对，再对照解析看看"}</div>
+              ${correct ? "" : `<div style="margin-bottom: 4px;"><strong>参考答案：</strong>${formatCorrectAnswer(q)}</div>`}
+              <div><strong>解析：</strong>${q.explanation}</div>
+            </div>
+          `
+          : "";
+
+        return `
+          <article class="q-card ${cardClass}" id="card-${q.id}">
+            <div class="q-head">
+              <div class="q-meta">
+                <span class="q-num">第 ${originalIdx} 题</span>
+                <span class="q-tag">${TYPE_NAMES[q.type]}</span>
+                <span class="q-topic">考点：${q.topic}</span>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="q-prompt">${q.prompt}</div>
+            ${bodyHtml}
+            <div class="q-footer">
+              <button class="btn btn-primary" data-check="${q.id}">${checked ? "重新批改" : "提交本题"}</button>
+              <button class="btn" data-hint="${q.id}">查看提示</button>
+              ${checked ? `<button class="btn" data-clear="${q.id}">清空重写</button>` : ""}
+            </div>
+            <div class="hint-box" id="hint-${q.id}">💡 <strong>提示：</strong>${q.hint}</div>
+            ${explainHtml}
+          </article>
+        `;
+      }).join("");
+
+      bindQuestionEvents();
+    }
+
+    function bindQuestionEvents() {
+      const list = document.getElementById("questionList");
+
+      list.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener("change", e => {
+          const qid = e.target.dataset.qid;
+          state.answers[qid] = Number(e.target.value);
+          saveState();
+        });
+      });
+
+      list.querySelectorAll('input[data-trace="1"]').forEach(inp => {
+        inp.addEventListener("input", e => {
+          state.answers[e.target.dataset.qid] = e.target.value;
+          saveState();
+        });
+        inp.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            state.checked[e.target.dataset.qid] = true;
+            saveState();
+            renderDashboard();
+            renderQuestions();
+          }
+        });
+      });
+
+      list.querySelectorAll("input[data-blank]").forEach(inp => {
+        inp.addEventListener("input", e => {
+          const qid = e.target.dataset.qid;
+          const idx = Number(e.target.dataset.blank);
+          if (!Array.isArray(state.answers[qid])) state.answers[qid] = [];
+          state.answers[qid][idx] = e.target.value;
+          saveState();
+        });
+        inp.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            state.checked[e.target.dataset.qid] = true;
+            saveState();
+            renderDashboard();
+            renderQuestions();
+          }
+        });
+      });
+
+      list.querySelectorAll("[data-check]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const qid = btn.dataset.check;
+          state.checked[qid] = true;
+          saveState();
+          renderDashboard();
+          renderQuestions();
+        });
+      });
+
+      list.querySelectorAll("[data-hint]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const box = document.getElementById(`hint-${btn.dataset.hint}`);
+          if (box) box.classList.toggle("show");
+        });
+      });
+
+      list.querySelectorAll("[data-clear]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const qid = btn.dataset.clear;
+          delete state.answers[qid];
+          delete state.checked[qid];
+          saveState();
+          renderDashboard();
+          renderQuestions();
+        });
+      });
+    }
+
+    function renderAll() {
+      renderChapterBar();
+      renderDashboard();
+      renderQuestions();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
